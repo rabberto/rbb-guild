@@ -64,7 +64,10 @@ templates vêm dentro do pacote. Quem distribui o Guild para o seu time libera o
 acesso e passa a URL do feed.
 
 Depois de instalar, **feche e abra o terminal**: só um terminal novo enxerga o
-`node`, o `npm`, o `git` e o `claude` recém-instalados.
+`node`, o `npm`, o `git` e o `claude` recém-instalados. Com uma IDE aberta (VS Code,
+JetBrains), feche **todas** as janelas dela e abra de novo: o terminal integrado e o
+Claude Code herdam o PATH de quando a IDE abriu, e fechar só o terminal, ou só uma
+janela, não basta.
 
 > **Windows: daqui em diante, use o Git Bash.** No PowerShell, o comando `bash` é
 > o do WSL — outro sistema, sem o seu Node. Comandos e gates do Guild rodados por
@@ -88,6 +91,12 @@ Agora a credencial. **Windows:**
 npm install -g vsts-npm-auth
 vsts-npm-auth -config "$(npm config get userconfig)"
 ```
+
+O `vsts-npm-auth` abre um login: uma janela do navegador ou um código de dispositivo
+para digitar em `login.microsoft.com/device`. Entre com a conta que tem acesso ao
+feed (a que recebeu o convite, se você é de fora da organização). Se ele terminar com `User canceled authentication` ou
+`Couldn't get an authentication token`, rode o mesmo comando de novo: o primeiro
+login numa máquina limpa costuma falhar assim, e o segundo mostra o código.
 
 **Linux / macOS / WSL:** gere um PAT em *User settings → Personal Access
 Tokens* com escopo **Packaging: Read** e adicione-o ao arquivo que
@@ -117,6 +126,13 @@ repositório aberto no Claude Code já tem as três. Com uma sessão do Claude C
 aberta, rode `/reload-skills` (ou reabra a sessão).
 
 ### 1.4 PAT do board **[Azure Boards]**
+
+**Quem decide se você precisa deste passo é o repositório, não você.** Abra o
+`.rbb/boards.json` do repositório que vai usar. Com `"mode": "azure"`, você precisa
+do PAT, mesmo que não tenha sido você quem escolheu o Azure Boards, e o nome da
+variável é o do campo `patEnv`. Com `"mode": "local"`, pule este passo. Sem o
+arquivo, quem decide é o `/guild-init`. O acesso ao board se pede a quem administra
+o projeto dele.
 
 O Guild lê o PAT de uma **variável de ambiente** — ele nunca é gravado em
 arquivo. Gere um PAT com escopo **Work Items: Read & Write** e defina a
@@ -164,6 +180,12 @@ oficial, mas ainda não foi conferido com o Guild.
 > **A sessão roda na pasta em que é aberta.** No VS Code, abra a pasta do repositório
 > (*File → Open Folder*) antes de começar a conversa. Numa janela sem pasta, a sessão nasce
 > fora do projeto, e a guarda não vale ali.
+
+> **Instalou algo com a IDE aberta? Feche todas as janelas dela e abra de novo.** O Claude
+> Code roda com o PATH de quando a IDE abriu. Sem reabrir, o `rbb` e o `node` não existem
+> para a sessão, e os hooks da guarda rodam com esse mesmo PATH: a guarda não funcionaria.
+> As skills de entrada param nesse caso e pedem para reabrir. Confira com `rbb version`
+> dentro da sessão nova.
 
 **CLI, guia rápido:**
 
@@ -367,7 +389,11 @@ diga ao orchestrator, com o motivo: o motivo vai ao registro do fluxo.
 | `npm` responde **404** | URL do feed errada | Confira a URL com quem liberou o acesso e refaça o passo 1.2 |
 | O npm avisa `Unknown user config "always-auth"` | Configuração antiga no seu arquivo do npm | Apague a linha `always-auth=true` do arquivo que `npm config get userconfig` mostra |
 | `/guild-init` ou `/guild-upgrade` não aparecem no Claude Code | As skills de entrada não estão nesta máquina, ou a sessão abriu antes delas | Refaça o passo 1.3 e rode `/reload-skills` |
-| O Guild diz que não há feed do CLI | O npm desta máquina não tem o escopo `@rbbsolucoes` | Refaça o passo 1.2 |
+| O Guild diz que não há feed do CLI | O npm desta máquina não tem o escopo `@rbbsolucoes` | Confira com `npm config get @rbbsolucoes:registry`. Sem a URL, refaça o passo 1.2 |
+| O Guild diz que o npm não respondeu em 15 s, mas o `npm view` responde | Máquina lenta: o npm demorou a subir (antivírus no primeiro uso, VM nova) | Nada a refazer: rode o comando de novo. O `rbb version --verificar` tenta outra vez sozinho depois de uma hora |
+| `vsts-npm-auth` termina em `User canceled authentication` ou sem token | O primeiro login numa máquina limpa falhou antes de mostrar o código | Rode o mesmo comando de novo e entre com a conta que tem acesso ao feed (passo 1.2) |
+| `rbb: command not found`, ou `npm` não reconhecido, **dentro do Claude Code** | A IDE foi aberta antes de instalar o Node ou o CLI, e a sessão ficou com o PATH antigo | Feche **todas** as janelas da IDE e abra de novo; confira com `rbb version` na sessão nova. Não emende o PATH no comando: os hooks da guarda não teriam o mesmo PATH |
+| Num repositório clonado, o Guild acusa o PAT ausente | O repositório usa Azure Boards (`"mode": "azure"` no `.rbb/boards.json`) | Faça o passo 1.4 com o nome do campo `patEnv` e abra um terminal novo |
 | Board responde **401** / `TF400813` **[Azure Boards]** | PAT ausente, expirado ou sem escopo | Confira a variável do passo 1.4 e abra um terminal novo |
 | Algo falha com "sem node" no Windows | Rodou `bash` pelo PowerShell (WSL) | Use o Git Bash |
 
